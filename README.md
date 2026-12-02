@@ -102,6 +102,12 @@ node tests/explorer_browser.cjs /tmp/truth-seeker-browser/map-3.html /tmp/truth-
 
 3形式は同梱のNoto Sans JP Regularを使い、共通シーンに記録した改行と座標で描画する。旧レイアウトの成果物に対して品質判定を行う場合は、先に現在の `render` で再生成する。フォントに収録されていない文字がある場合、描画前のQAが文字を報告する。同梱のフォントは Google Fonts の可変フォントからウェイト400を生成したもの。[配布元](https://github.com/google/fonts/tree/main/ofl/notosansjp)・[ライセンス](truth_seeker/fonts/OFL-NotoSansJP.txt)
 
+### 案内役とチェックポイント
+
+`<run_dir>/checkpoints.json` に `node_id`、`text`（90字以内の一言）、`portrait` を持つ配列を置いてから `render <run_dir>` を実行します。採用済みノードに対応づけると、PDF・SVGの冒頭に解説が入り、Explorerから項目と出典に移動できます。案内役の差分は `intro`、`explain`、`notice`、`compare`、`discover`、`organize`、`recap` です。次のrunにも同じイラストを使えます。
+
+エージェントの確認には `python -m truth_seeker status <run_dir> --brief` を使えます。保存済みの全文を読み込む必要があるときは通常の `status` を使います。
+
 ### 写真・実物史料の探索と確認
 
 `photo-candidates <run_dir>` で重要ノードと採用済みの代表対象を確認する。候補には人物写真、実物、画面、パッケージ、書影、公式ビジュアル、文書、図面、当時の広告、保存されたウェブページが含まれる。実画像の探索・取得・同定・権利・採否を `illustrations-save` の `photo_plan` で記録し、`image-inspect <path>` で取得内容を点検できる。権利が未確認でも、取得できるファイルはカタログに残す。取得と掲載可否は別の判断である。`rights_unavailable` は、取得済みでまだ掲載できない状態であり、取得前に探索を終える理由ではない。完了時は、実写真・実物史料の代表対象カバレッジと各出力への掲載を、生成図表とは別に確認する。有用な未取得候補を不採用理由だけで十分と判定しない。[写真のデータ契約](references/data-contract.md#documentary-image-coverage)

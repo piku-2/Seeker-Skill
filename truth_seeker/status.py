@@ -96,7 +96,7 @@ def _output_status(base, progress, profile, data):
     }
 
 
-def status(run):
+def status(run, *, brief=False):
     base = Path(run)
     progress = read_progress(base)
     generation = progress["active_generation"]
@@ -161,6 +161,28 @@ def status(run):
         profile: _output_status(base, progress, profile, data)
         for profile in ("distribution", "local")
     }
+    if brief:
+        return {
+            "query": progress["query"],
+            "active_generation": generation,
+            "resume_from_generation": recoverable,
+            "tasks": dict(Counter(task["status"] for task in tasks)),
+            "unresolved_tasks": [
+                {key: t[key] for key in ("task_id", "topic", "status")}
+                for t in sorted(unresolved, key=lambda t: -(t["priority"] or 0))
+            ],
+            "adopted_nodes": len(counts["adopted_node_ids"]) if counts else None,
+            "adopted_edges": len(counts["adopted_edge_ids"]) if counts else None,
+            "outputs": {
+                profile: {
+                    "state": info["state"], "formats": info["formats_present"],
+                    "rasters": info["placed_images"], "figures": info["generated_figures"],
+                    "qa": (info["qa"] or {}).get("status"),
+                    "qa_matches_published_scene": info["qa_matches_published_scene"],
+                }
+                for profile, info in outputs.items()
+            },
+        }
     return {
         **progress,
         "summary": {

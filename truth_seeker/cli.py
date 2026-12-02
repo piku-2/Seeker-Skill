@@ -76,6 +76,7 @@ def build_parser():
     a.add_argument("--complete", action="store_true")
     a = s.add_parser("status")
     a.add_argument("run")
+    a.add_argument("--brief", action="store_true", help="Report counts and pending tasks without saved reports")
     a = s.add_parser("resume")
     a.add_argument("run")
     a.add_argument("--model")
@@ -206,7 +207,7 @@ def main(argv=None):
         elif args.command == "status":
             from .status import status
 
-            output(status(args.run))
+            output(status(args.run, brief=args.brief))
         elif args.command == "resume":
             output(resume(args.run, model=args.model, harness=args.harness))
         elif args.command == "execution-add":

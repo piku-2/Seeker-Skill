@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from . import checkpoints
 from .execution import scene_metadata
 from .images import check_catalog_assets, read_catalog, scoped_data
 from .layout_quality import layout_metrics
@@ -24,7 +25,7 @@ def output_directory(run, profile):
     return Path(run) / ("render-local" if profile == "local" else "render")
 
 
-def _inputs(run, progress, profile, data):
+def _inputs(run, progress, profile, data, reading_guide=None):
     generation = progress["active_generation"]
     rasters = {}
     adopted = {
@@ -43,7 +44,9 @@ def _inputs(run, progress, profile, data):
             raw, _, _ = _asset_image(item, run)
             rasters[item["id"]] = hashlib.sha256(raw).hexdigest()
     history = (read_manifest(run) or {}).get("execution_history")
+    notes, portraits = reading_guide if reading_guide is not None else checkpoints.load(run, data)
     return {
+        **({"checkpoints_sha256": checkpoints.fingerprint(notes, portraits)} if notes else {}),
         **(
             {
                 "execution_sha256": hashlib.sha256(
@@ -137,7 +140,8 @@ def render_run(
         verify_generation(run, generation)
         data = load_generation(run / "snapshots" / generation)
         check_catalog_assets(read_catalog(run), data)
-        inputs = _inputs(run, progress, profile, data)
+        reading_guide = checkpoints.load(run, data)
+        inputs = _inputs(run, progress, profile, data, reading_guide)
         if fmt in ("pdf", "svg", "html"):
             scene = load_scene(destination, inputs, data, repair_format=fmt)
             result = emit_one(scene, destination, fmt, force_pdf_error=force_pdf_error)
@@ -154,6 +158,7 @@ def render_run(
                     run_dir=run,
                     image_profile=profile,
                     execution=scene_metadata(progress, read_manifest(run) or {}),
+                    reading_guide=reading_guide,
                 )
                 scene.update(graph_generation=generation, render_inputs=inputs)
             if fmt == "layout":

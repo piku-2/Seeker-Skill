@@ -46,6 +46,12 @@ def payload(scene):
     sources = ("number", "evidence_id", "title", "source_url", "locator")
     return {
         **({"execution": scene["execution"]} if "execution" in scene else {}),
+        **({
+            "checkpoints": [
+                {key: card[key] for key in ("node_id", "text", "portrait")}
+                for card in scene["checkpoints"]
+            ]
+        } if scene.get("checkpoints") else {}),
         "date_kinds": KINDS,
         "width": scene["canvas_width"],
         "height": scene["canvas_height"],
@@ -84,6 +90,8 @@ def check_data(scene, document):
     text = document.split(DATA_TAG, 1)[1].split("</script>", 1)[0]
     if text != serialized(scene):
         raise LayoutError("explorer_data", "HTML Explorer data differs from the scene")
+    if scene.get("checkpoints") and _guide_section(scene["checkpoints"]) not in document:
+        raise LayoutError("explorer_data", "HTML checkpoints differ from scene")
     if "execution" in scene and _execution_section(scene["execution"]) not in document:
         raise LayoutError(
             "explorer_data", "HTML execution summary differs from the scene"
@@ -127,6 +135,21 @@ def _execution_section(metadata):
     )
 
 
+def _guide_section(cards):
+    if not cards:
+        return ""
+    items = []
+    for card in cards:
+        target = html.escape(card["node_id"])
+        text = html.escape(card["text"])
+        title = html.escape(card["title"])
+        items.append(
+            f'<li><button type="button" data-checkpoint-target="{target}"><strong>{title}</strong>'
+            f'<span>{text}</span></button></li>'
+        )
+    return '<details id="checkpoints" open><summary>チェックポイント</summary><ol>' + "".join(items) + "</ol></details>"
+
+
 def render(scene, svg):
     title = html.escape(scene["title"])
     index = "".join(
@@ -142,6 +165,7 @@ def render(scene, svg):
 <main><aside id="browse" aria-label="地図の検索と絞り込み">
 {_execution_section(scene.get("execution"))}
 <label for="search">対象を検索</label><input id="search" type="search" placeholder="名称・別名・説明・用語" autocomplete="off">
+{_guide_section(scene.get("checkpoints"))}
 <details open><summary>表示条件</summary><div id="filters">
 <label>重要度<select id="level"><option value="">すべて</option></select></label>
 <label>対象の種類<select id="kind"><option value="">すべて</option></select></label>

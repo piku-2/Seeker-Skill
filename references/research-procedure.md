@@ -1,5 +1,18 @@
 # Research procedure
 
+## Keep working context small
+
+- Start with `status <run_dir> --brief`. Read only the relevant task, node, and evidence records when a decision needs them. Parse saved JSON and JSONL on disk, and do not print full HTML, scene image payloads, unchanged reports, or repeated source text into the agent context.
+- Reuse the active generation and its existing source, qualification, image and rights records when making a presentation-only update. For checkpoint notes, select evidence-bearing adopted nodes and write one plain-language sentence each. Reuse locally bundled portraits. Check source records for uncertainties and retain those qualifications in the sentence.
+- Reuse prior queries and fetched files. Batch nearby uncertainties when a shared source can resolve them. Do an additional lookup whenever a material claim, alternative, or candidate genuinely needs it. Avoid repeating searches that have already been documented.
+- Inspect a targeted artifact view or a small page crop. After a display adjustment, run the validator and re-render only the necessary bundle. Preserve full coverage and the existing QA gates.
+
+## Checkpoint guide
+
+Before the final render, select the turning points that best explain the subject. Save `<run_dir>/checkpoints.json` with an adopted `node_id`, one accessible sentence in `text`, and a bundled `portrait` name for each checkpoint. Choose from `intro`, `explain`, `notice`, `compare`, `discover`, `organize`, and `recap`. The same portrait may appear across maps. Use the existing claims and sources to write these notes. They summarize selected moments while the map still carries the complete adopted graph and its documentary visuals.
+
+
+
 Detailed investigation, image, figure and review steps for Truth Seeker.
 The short command sequence lives in `.agents/skills/truth-seeker/SKILL.md`.
 Record formats are defined in `data-contract.md`.

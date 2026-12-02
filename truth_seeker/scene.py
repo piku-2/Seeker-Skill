@@ -716,6 +716,7 @@ def layout(
     run_dir=None,
     image_profile="distribution",
     execution=None,
+    reading_guide=None,
 ):
     from .images import scoped_data
 
@@ -942,7 +943,15 @@ def layout(
             )[0]
             key_lines.append(line)
             x += line["bbox"][2] + 17
+    guide = {}
+    guide_heading = []
     track_top = _end(key_lines) + 14
+    if reading_guide and reading_guide[0]:
+        from .checkpoints import place
+
+        notes, portraits = reading_guide
+        guide_heading, cards, track_top = place(notes, positions, width, track_top)
+        guide = {"checkpoints": cards, "checkpoint_portraits": portraits}
     markers, shown, obstacles, anchors = [], [], {}, []
     shelves = {}
     y = max(track_top + 22, 155)
@@ -1094,7 +1103,8 @@ def layout(
         },
         "content_x": content_x,
         "lane_top": track_top,
-        "header_lines": title_lines + execution_lines + legend + key_lines,
+        "header_lines": title_lines + execution_lines + legend + key_lines + guide_heading,
+        **guide,
         **({"execution": execution} if execution is not None else {}),
         "nodes": shown,
         "edges": drawn_edges,
@@ -1119,6 +1129,7 @@ def layout(
 def all_text_lines(scene):
     return chain(
         scene["header_lines"],
+        *(card["text_lines"] for card in scene.get("checkpoints", [])),
         scene["time_axis"]["labels"],
         *(node["text_lines"] for node in scene["nodes"]),
         scene["sources_heading"],

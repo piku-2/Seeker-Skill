@@ -56,3 +56,14 @@ a { color: #175e74; }
 .execution { margin: 0 0 .7rem; font-size: .85rem; overflow-wrap: anywhere; }
 .execution p { margin: .3rem 0; }
 .execution ol { padding-left: 1.3rem; }
+
+#checkpoints ol { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .35rem; }
+#checkpoints button { width: 100%; text-align: left; padding: .45rem .55rem; background: #eaf4f1; border-color: #c2dbd5; }
+#checkpoints strong, #checkpoints span { display: block; overflow-wrap: anywhere; }
+#checkpoints span { margin-top: .18rem; font-size: .86em; }
+#view [data-checkpoint] { cursor: pointer; }
+
+#checkpoints { margin: .65rem 0; }
+.checkpoint-note { display: grid; grid-template-columns: 46px 1fr; gap: .5rem; align-items: center; background: #eaf4f1; padding: .55rem; border-radius: .45rem; }
+#content .checkpoint-note img { width: 46px; height: 46px; margin: 0; object-fit: contain; }
+#content .checkpoint-note p { margin: 0; }

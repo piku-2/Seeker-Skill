@@ -71,6 +71,27 @@ def _background_bands(scene):
             )
 
 
+def _guide_svg(scene):
+    cards = scene.get("checkpoints", [])
+    if not cards:
+        return ""
+    parts = ["<defs>"]
+    for name, data in scene["checkpoint_portraits"].items():
+        parts.append(f'<image id="guide-portrait-{name}" width="45" height="45" href="data:image/png;base64,{data}"/>')
+    parts.append("</defs>")
+    for card in cards:
+        x, y, w, h = card["bbox"]
+        px, py, _, _ = card["portrait_bbox"]
+        parts.append(
+            f'<g data-checkpoint="{html.escape(card["node_id"])}">'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#EAF4F1" stroke="#C2DBD5"/>'
+            f'<use href="#guide-portrait-{card["portrait"]}" x="{px}" y="{py}"/>'
+        )
+        parts.extend(svg_text(line) for line in card["text_lines"])
+        parts.append("</g>")
+    return "\n".join(parts)
+
+
 def render_svg(scene):
     w, h = scene["canvas_width"], scene["canvas_height"]
     grid = scene["styles"]["grid"]
@@ -97,6 +118,8 @@ def render_svg(scene):
         parts.append(
             f'<line x1="96" y1="{y}" x2="{w - 35}" y2="{y}" stroke="#A7BBC4" stroke-width="0.8" stroke-dasharray="4,5"/>'
         )
+    if guide := _guide_svg(scene):
+        parts.append(guide)
     for node in scene["nodes"]:
         if "anchor_leader_segments" in node:
             segments = "".join(
@@ -292,6 +315,16 @@ def render_pdf(scene, path):
             x, y, sw, sh = shape["bbox"]
             c.setFillColor(HexColor(shape["fill"]))
             c.rect(x, h - y - sh, sw, sh, fill=1, stroke=0)
+    guide_images = {
+        name: ImageReader(io.BytesIO(base64.b64decode(data)))
+        for name, data in scene.get("checkpoint_portraits", {}).items()
+    }
+    for card in scene.get("checkpoints", []):
+        x, y, w, box_height = card["bbox"]
+        c.setFillColor(HexColor("#EAF4F1"))
+        c.roundRect(x, h - y - box_height, w, box_height, 8, stroke=0, fill=1)
+        px, py, pw, ph = card["portrait_bbox"]
+        c.drawImage(guide_images[card["portrait"]], px, h - py - ph, pw, ph, mask="auto")
     for line in all_text_lines(scene):
         label(line)
     for url, (x, y, ww, hh) in _link_areas(scene):
@@ -306,6 +339,8 @@ def _check_svg(scene, svg, html_document):
 
     check_data(scene, html_document)
     root = ET.fromstring(svg)
+    if scene.get("checkpoints") and _guide_svg(scene) not in svg:
+        raise ValueError("SVG checkpoint guides differ from scene")
     if "execution" in scene:
         metadata = root.find(f"{SVG_NS}metadata[@id='execution']")
         if metadata is None or metadata.text != json.dumps(
@@ -352,7 +387,7 @@ def _check_svg(scene, svg, html_document):
         raise ValueError("SVG asset IDs differ from scene")
     if len(list(root.iter(f"{SVG_NS}image"))) != sum(
         "bbox" in asset for asset in scene.get("assets", [])
-    ):
+    ) + len(scene.get("checkpoint_portraits", {})):
         raise ValueError("SVG image count differs from scene")
     for group, asset in zip(groups, scene.get("assets", [])):
         image = group.find(f"{SVG_NS}image")
@@ -474,6 +509,7 @@ def _check_pdf(scene, output):
         ):
             raise ValueError("PDF source link URL or rectangle differs from scene")
         boxes = [page_rect(a["bbox"]) for a in scene.get("assets", []) if "bbox" in a]
+        boxes.extend(page_rect(card["portrait_bbox"]) for card in scene.get("checkpoints", []))
         images = page.get_image_info()
         if len(boxes) != len(images) or any(
             not close_rect(im["bbox"], box) for im, box in zip(images, boxes)
@@ -694,6 +730,9 @@ def _write_result(scene, result, staging, destination, names):
         formal_formats=[fmt for fmt in ("pdf", "html", "svg") if f"map.{fmt}" in names],
     )
     result["image_inventory"] = image_inventory(scene, result["formal_formats"])
+    if scene.get("checkpoints"):
+        result["checkpoint_count"] = len(scene["checkpoints"])
+        result["reused_portraits"] = len(scene["checkpoint_portraits"])
     (staging / "render_result.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
     )

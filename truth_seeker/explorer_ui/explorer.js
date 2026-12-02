@@ -2,6 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("explorer-data").textContent);
+  const checkpoints = new Map((data.checkpoints || []).map(card => [card.node_id, card]));
   const viewport = $("view");
   const svg = viewport.querySelector("svg");
   const nodes = new Map(data.nodes.map(n => [n.node_id, n]));
@@ -263,6 +264,15 @@
   function renderDetails(n) {
     const content = $("content"); content.replaceChildren();
     element("h2",n.label,content);
+    const checkpoint = checkpoints.get(n.node_id);
+    if (checkpoint) {
+      const card = element("div",undefined,content);
+      card.className = "checkpoint-note";
+      const portrait = element("img",undefined,card);
+      portrait.src = $("guide-portrait-" + checkpoint.portrait).getAttribute("href");
+      portrait.alt = "";
+      element("p",checkpoint.text,card);
+    }
     if (n.original_label && n.original_label !== n.label) field(content,"原表記",n.original_label);
     field(content,"別名",(n.aliases || []).join("・"));
     field(content,"重要度",`L${n.importance.level} ${n.importance.reason || ""}`);
@@ -320,9 +330,15 @@
     highlight();
     showResults();
   }
+  $("checkpoints")?.addEventListener("click", event => {
+    const target = event.target.closest("[data-checkpoint-target]")?.dataset.checkpointTarget;
+    if (target) select(target, true);
+  });
   svg.addEventListener("click",event => {
     if (dragged) { event.preventDefault(); dragged = false; return; }
     if (event.target.closest("a")) return;
+    const checkpoint = event.target.closest("[data-checkpoint]")?.dataset.checkpoint;
+    if (checkpoint) { select(checkpoint, true); return; }
     const id = event.target.closest("[data-node-id]")?.dataset.nodeId;
     select(id || null);
   });
