@@ -1,5 +1,7 @@
 # Structured graph data contract
 
+> **Progressive reading:** this file is a reference, not a preload. Read only the section the current step needs (record shapes below; chronology when dating; image/figure/representative sections only when that optional search runs under the selected budget preset). Subagents receive only the schema fragment for their branch, never this whole file. Budget presets and caps are defined in `.agents/skills/truth-seeker/SKILL.md`; `coverage_adequate` is judged against the preset's scope, with out-of-scope candidates reported as unexplored.
+
 Canonical rules are in `truth_seeker/model.py` and `Truth_Seeker_v0.5_FINAL_SPEC.md` (if present in local documentation). Every generation folder must contain `nodes.jsonl`, `edges.jsonl`, `claims.jsonl`, `evidence.jsonl`, `merge_history.jsonl`, `assets.jsonl`. JSONL means one JSON object per line, UTF-8. All records require `id`, `schema_version: "0.5"`. IDs are opaque and stable: `node_`, `edge_`, `claim_`, `evi_`, `merge_`, `asset_`.
 
 - Nodes: `type`, `label`, `aliases: []`, `summary`, `dates: []`, `display_date`, `claim_ids: []`, `adoption_status`, `adoption_reason`, `provenance`. An optional `importance` object contains integer `level` from 1 to 4 and nonempty strings `reason` and `source`. Missing importance defaults to level 2. It describes historical significance independently of claim assessment.
